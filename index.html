@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Timer</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3a;
+      --accent: #7c6af7;
+      --accent-dim: #4a3fa0;
+      --green: #4ade80;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+    }
+
+    /* MODE TABS */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: var(--surface);
+      padding: 0.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+
+    .tab {
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* TIMER RING */
+    .timer-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin-bottom: 2rem;
+    }
+
+    .timer-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring-bg { fill: none; stroke: var(--surface); stroke-width: 10; }
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.8s linear, stroke 0.4s;
+    }
+
+    .timer-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-display {
+      font-size: 3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+
+    /* CONTROLS */
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 3rem;
+    }
+
+    .btn {
+      padding: 0.7rem 2rem;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #6657e8; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+
+    /* STATS */
+    .stats-section {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .stats-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* WEEKLY CHART */
+    .week-chart {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .week-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      height: 80px;
+    }
+
+    .week-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .week-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: var(--accent-dim);
+      min-height: 4px;
+      transition: height 0.5s ease;
+    }
+
+    .week-bar.today { background: var(--accent); }
+
+    .week-day {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* SESSION LOG */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .log-type { display: flex; align-items: center; gap: 0.5rem; }
+    .log-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .log-dot.break { background: var(--green); }
+    .log-time { color: var(--muted); }
+
+    .empty-log {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    /* Notification badge */
+    .session-badge {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      display: none;
+    }
+
+    @media (max-width: 400px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>⏱ Focus Timer</h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="setMode('focus')">Foco</button>
+  <button class="tab" onclick="setMode('short')">Descanso corto</button>
+  <button class="tab" onclick="setMode('long')">Descanso largo</button>
+</div>
+
+<div class="timer-wrap">
+  <svg class="timer-svg" viewBox="0 0 100 100">
+    <circle class="ring-bg" cx="50" cy="50" r="44" />
+    <circle class="ring-progress" id="ring" cx="50" cy="50" r="44"
+      stroke-dasharray="276.46" stroke-dashoffset="0" />
+  </svg>
+  <div class="timer-text">
+    <div class="timer-display" id="display">25:00</div>
+    <div class="timer-label" id="mode-label">Sesión de foco</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-primary" id="startBtn" onclick="toggle()">Iniciar</button>
+  <button class="btn btn-secondary" onclick="reset()">Reiniciar</button>
+</div>
+
+<!-- STATS -->
+<div class="stats-section">
+
+  <div class="stats-title">Hoy</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-sessions">0</div>
+      <div class="stat-label">Sesiones</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-minutes">0</div>
+      <div class="stat-label">Min de foco</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-streak">0</div>
+      <div class="stat-label">Racha días</div>
+    </div>
+  </div>
+
+  <div class="week-chart">
+    <div class="stats-title" style="margin-bottom:0.75rem">Esta semana</div>
+    <div class="week-bars" id="week-bars"></div>
+  </div>
+
+  <div class="stats-title">Historial de hoy</div>
+  <div class="log-list" id="log-list">
+    <div class="empty-log">Aún no hay sesiones. ¡Empieza una!</div>
+  </div>
+
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────
+const MODES = {
+  focus: { label: 'Sesión de foco', minutes: 25, color: '#7c6af7' },
+  short: { label: 'Descanso corto', minutes: 5, color: '#4ade80' },
+  long:  { label: 'Descanso largo', minutes: 15, color: '#38bdf8' },
+};
+
+const CIRCUMFERENCE = 276.46;
+
+let currentMode = 'focus';
+let totalSeconds = 25 * 60;
+let remaining   = totalSeconds;
+let running     = false;
+let interval    = null;
+
+// ── DOM ─────────────────────────────────────────────────────────────────
+const display   = document.getElementById('display');
+const modeLabel = document.getElementById('mode-label');
+const ring      = document.getElementById('ring');
+const startBtn  = document.getElementById('startBtn');
+
+// ── TIMER LOGIC ─────────────────────────────────────────────────────────
+function setMode(mode) {
+  if (running) return;
+  currentMode = mode;
+  totalSeconds = MODES[mode].minutes * 60;
+  remaining   = totalSeconds;
+  ring.style.stroke = MODES[mode].color;
+  modeLabel.textContent = MODES[mode].label;
+  document.querySelectorAll('.tab').forEach((t, i) =>
+    t.classList.toggle('active', ['focus','short','long'][i] === mode));
+  render();
+}
+
+function toggle() {
+  running ? pause() : start();
+}
+
+function start() {
+  running = true;
+  startBtn.textContent = 'Pausar';
+  interval = setInterval(tick, 1000);
+}
+
+function pause() {
+  running = false;
+  startBtn.textContent = 'Continuar';
+  clearInterval(interval);
+}
+
+function reset() {
+  pause();
+  remaining = totalSeconds;
+  startBtn.textContent = 'Iniciar';
+  render();
+}
+
+function tick() {
+  remaining--;
+  render();
+  if (remaining <= 0) {
+    clearInterval(interval);
+    running = false;
+    startBtn.textContent = 'Iniciar';
+    completeSession();
+  }
+}
+
+function render() {
+  const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const s = String(remaining % 60).padStart(2, '0');
+  display.textContent = `${m}:${s}`;
+
+  const progress = remaining / totalSeconds;
+  ring.style.strokeDashoffset = CIRCUMFERENCE * progress;
+
+  document.title = remaining > 0 ? `${m}:${s} — Focus Timer` : 'Focus Timer';
+}
+
+// ── SESSION STORAGE ──────────────────────────────────────────────────────
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('focusData') || '{}'); }
+  catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem('focusData', JSON.stringify(data));
+}
+
+function completeSession() {
+  const isFocus = currentMode === 'focus';
+  const minutes = MODES[currentMode].minutes;
+  const key = todayKey();
+  const data = loadData();
+
+  if (!data[key]) data[key] = { sessions: 0, minutes: 0, log: [] };
+
+  if (isFocus) {
+    data[key].sessions++;
+    data[key].minutes += minutes;
+  }
+
+  data[key].log.push({
+    type: currentMode,
+    minutes,
+    time: new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }),
+  });
+
+  saveData(data);
+  updateStats();
+  notify(isFocus ? '¡Sesión de foco completada! 🎉' : '¡Descanso terminado! Vuelve al foco.');
+}
+
+// ── STATS ────────────────────────────────────────────────────────────────
+function updateStats() {
+  const data = loadData();
+  const key  = todayKey();
+  const today = data[key] || { sessions: 0, minutes: 0, log: [] };
+
+  document.getElementById('stat-sessions').textContent = today.sessions;
+  document.getElementById('stat-minutes').textContent  = today.minutes;
+  document.getElementById('stat-streak').textContent   = calcStreak(data);
+
+  renderWeek(data);
+  renderLog(today.log);
+}
+
+function calcStreak(data) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const k = d.toISOString().slice(0, 10);
+    if (data[k] && data[k].sessions > 0) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else break;
+  }
+  return streak;
+}
+
+function renderWeek(data) {
+  const days = ['D','L','M','X','J','V','S'];
+  const container = document.getElementById('week-bars');
+  container.innerHTML = '';
+
+  const todayIdx = new Date().getDay();
+  const weekMins = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = d.toISOString().slice(0, 10);
+    weekMins.push({ day: days[d.getDay()], mins: (data[k] || {}).minutes || 0, isToday: i === 0 });
+  }
+
+  const max = Math.max(...weekMins.map(w => w.mins), 1);
+
+  weekMins.forEach(w => {
+    const col = document.createElement('div');
+    col.className = 'week-col';
+
+    const bar = document.createElement('div');
+    bar.className = 'week-bar' + (w.isToday ? ' today' : '');
+    const pct = Math.round((w.mins / max) * 72);
+    bar.style.height = (pct || 4) + 'px';
+    bar.title = `${w.mins} min`;
+
+    const label = document.createElement('div');
+    label.className = 'week-day';
+    label.textContent = w.day;
+
+    col.appendChild(bar);
+    col.appendChild(label);
+    container.appendChild(col);
+  });
+}
+
+function renderLog(log) {
+  const container = document.getElementById('log-list');
+  if (!log || log.length === 0) {
+    container.innerHTML = '<div class="empty-log">Aún no hay sesiones. ¡Empieza una!</div>';
+    return;
+  }
+
+  container.innerHTML = [...log].reverse().map(entry => `
+    <div class="log-item">
+      <div class="log-type">
+        <div class="log-dot ${entry.type !== 'focus' ? 'break' : ''}"></div>
+        ${entry.type === 'focus' ? 'Sesión de foco' : entry.type === 'short' ? 'Descanso corto' : 'Descanso largo'}
+        — ${entry.minutes} min
+      </div>
+      <div class="log-time">${entry.time}</div>
+    </div>
+  `).join('');
+}
+
+// ── NOTIFICATIONS ────────────────────────────────────────────────────────
+function notify(msg) {
+  if (Notification.permission === 'granted') {
+    new Notification('Focus Timer', { body: msg, icon: '' });
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') new Notification('Focus Timer', { body: msg });
+    });
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+render();
+updateStats();
+</script>
+</body>
+</html>
