@@ -417,7 +417,7 @@ function render() {
   display.textContent = `${m}:${s}`;
 
   const progress = remaining / totalSeconds;
-  ring.style.strokeDashoffset = CIRCUMFERENCE * progress;
+  ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
 
   document.title = remaining > 0 ? `${m}:${s} — Focus Timer` : 'Focus Timer';
 }
